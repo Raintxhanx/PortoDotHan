@@ -34,6 +34,7 @@ interface Props {
   galaxy?: boolean
   galaxyMode?: 'portfolio' | 'ambient'
   galaxyAccent?: 'gold' | 'cyan' | 'violet'
+  loader?: boolean
   bodyClass?: string
 }
 
@@ -44,6 +45,7 @@ const {
   galaxy = false,
   galaxyMode = 'portfolio',
   galaxyAccent = 'gold',
+  loader = false,
   bodyClass = '',
 } = Astro.props
 ---
@@ -65,14 +67,36 @@ const {
     <Seo {...seo} />
     <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <noscript
+      set:html="<style>.loader{display:none!important}body.is-loading{overflow:auto!important}</style>"
+    ></noscript>
   </head>
 
   <body
-    class:list={[bodyClass, { 'is-home': galaxy }]}
+    class:list={[bodyClass, { 'is-home': galaxy, 'is-loading': loader }]}
     data-galaxy-mode={galaxy ? galaxyMode : undefined}
     data-galaxy-accent={galaxy ? galaxyAccent : undefined}
     data-page={active || undefined}
   >
+    {loader && (
+      <div class="loader" id="loader" aria-hidden="true">
+        <div class="loader__inner">
+          <div class="loader__top">
+            <span class="mono">Portfolio — 2026</span>
+            <span class="mono">JKT / UTC+7</span>
+          </div>
+          <div class="loader__name">
+            Raihan <em>Fathoni</em>
+          </div>
+          <div class="loader__bar"><span id="loader-bar"></span></div>
+          <div class="loader__bottom">
+            <span class="mono">Charting the galaxy</span>
+            <span class="mono"><b id="load-count">00</b>%</span>
+          </div>
+        </div>
+      </div>
+    )}
+
     <a class="skip" href="#main">Lewati ke konten</a>
 
     <div class="ambient" aria-hidden="true">
@@ -146,6 +170,20 @@ const {
     <div class="toast" id="toast" role="status" aria-live="polite">
       <span class="mono">Disalin ke clipboard</span>
     </div>
+
+    <script is:inline>
+      // Last-resort unlock: if the module graph ever fails to execute, never
+      // leave the visitor behind the curtain or with hidden reveal content.
+      setTimeout(function () {
+        var loader = document.getElementById('loader')
+        if (!loader) return
+        document.body.classList.remove('is-loading')
+        document.body.classList.add('is-ready')
+        var reveals = document.querySelectorAll('[data-reveal]')
+        for (var i = 0; i < reveals.length; i += 1) reveals[i].classList.add('is-in')
+        loader.remove()
+      }, 7000)
+    </script>
 
     <script>
       import '../scripts/site.js'

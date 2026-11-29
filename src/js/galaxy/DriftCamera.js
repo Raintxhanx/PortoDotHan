@@ -67,8 +67,10 @@ export default class DriftCamera {
     }
 
     const time = this.elapsed
+    // Phones are portrait, so the horizontal field of view is the tight one.
+    // Keep the camera a touch further up on mobile so the disc is not cropped.
     const distance = this.isMobile ? this.distance * 0.8 : this.distance
-    const height = this.isMobile ? this.height * 0.8 : this.height
+    const height = this.isMobile ? this.height * 1.1 : this.height
 
     const angle = this.angle + time * p.speed
     const radius = distance + Math.sin(time * 0.07) * p.breathe

@@ -429,8 +429,8 @@ export default class GalaxyEngine {
   }
 
   /**
-   * Dossier mode: keep the dust alive but dim it and tuck the chapter markers
-   * away so the section can read like a normal page.
+   * Dossier mode: keep the dust alive but pull the chapter markers away and
+   * dim it a touch so the copy stays readable over the top-down disc.
    */
   setAmbient(active) {
     this.ambient = Boolean(active)
@@ -441,7 +441,7 @@ export default class GalaxyEngine {
   update(time, dt) {
     this.time = time
     const shaderTime = this.reduced ? 0 : time
-    const target = this.ambient ? this.baseBrightness * 0.55 : this.baseBrightness
+    const target = this.ambient ? this.baseBrightness * 0.72 : this.baseBrightness
     this.brightness += (target - this.brightness) * (1 - Math.exp(-2.4 * dt))
 
     if (this.dustUniforms) {

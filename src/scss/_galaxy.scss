@@ -17,7 +17,7 @@ body.is-galaxy-ready .scene {
 
 /* Keep the galaxy visible while the dossier is read, but pull it back. */
 body.dossier-mode .scene {
-  opacity: 0.5;
+  opacity: 0.75;
 }
 
 .scene-veil {
@@ -41,31 +41,30 @@ body.dossier-mode .scene {
     );
 }
 
-/* Content pages put the galaxy right-of-centre and keep the copy side calm.
-   The horizontal scrim is what guarantees contrast: the copy lives on the
-   left, the bright core on the right. */
+/* Content pages: the disc is centred and seen from above, so the veil only
+   darkens the edges and the copy column. The core stays bright. */
 body[data-galaxy-mode='ambient'] .scene-veil {
   background:
     linear-gradient(
       90deg,
-      rgba(7, 8, 12, 0.74) 0%,
-      rgba(7, 8, 12, 0.46) 34%,
-      rgba(7, 8, 12, 0.04) 62%,
-      transparent 100%
+      rgba(7, 8, 12, 0.5) 0%,
+      rgba(7, 8, 12, 0.3) 26%,
+      rgba(7, 8, 12, 0.05) 54%,
+      transparent 78%
     ),
     radial-gradient(
-      ellipse 58% 66% at 76% 36%,
+      ellipse 62% 62% at 50% 46%,
       transparent 0%,
-      transparent 34%,
-      rgba(7, 8, 12, 0.34) 74%,
-      rgba(7, 8, 12, 0.72) 100%
+      transparent 46%,
+      rgba(7, 8, 12, 0.24) 78%,
+      rgba(7, 8, 12, 0.62) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(7, 8, 12, 0.62) 0%,
-      rgba(7, 8, 12, 0.06) 22%,
-      rgba(7, 8, 12, 0.12) 66%,
-      rgba(7, 8, 12, 0.8) 100%
+      rgba(7, 8, 12, 0.6) 0%,
+      rgba(7, 8, 12, 0.04) 18%,
+      rgba(7, 8, 12, 0.05) 70%,
+      rgba(7, 8, 12, 0.66) 100%
     );
 }
 
@@ -772,10 +771,10 @@ body.is-loading .orbit,
   body[data-galaxy-mode='ambient'] .scene-veil {
     background: linear-gradient(
       180deg,
-      rgba(7, 8, 12, 0.78) 0%,
-      rgba(7, 8, 12, 0.3) 28%,
-      rgba(7, 8, 12, 0.52) 70%,
-      rgba(7, 8, 12, 0.88) 100%
+      rgba(7, 8, 12, 0.7) 0%,
+      rgba(7, 8, 12, 0.22) 24%,
+      rgba(7, 8, 12, 0.34) 64%,
+      rgba(7, 8, 12, 0.82) 100%
     );
   }
 

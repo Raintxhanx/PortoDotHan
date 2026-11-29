@@ -1,5 +1,6 @@
 import Cursor from '@/js/components/Cursor'
 import Ambient from '@/js/components/Ambient'
+import Loader from '@/js/components/Loader'
 
 const $ = (selector, scope = document) => scope.querySelector(selector)
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector))
@@ -17,13 +18,20 @@ if (document.querySelector('#galaxy-track')) {
   if (!window.location.hash) window.scrollTo(0, 0)
 }
 
-/* ── ready state (no full-screen loader) ─────────────────────── */
+/* ── loading curtain / ready state ───────────────────────────── */
 
-document.body.classList.remove('is-loading')
+const loaderEl = document.getElementById('loader')
+const hasLoader = Boolean(loaderEl)
 
-requestAnimationFrame(() => {
-  document.body.classList.add('is-ready')
-})
+// Pages without a curtain (everything except the homepage) are ready as soon as
+// the first frame paints.
+if (!hasLoader) {
+  document.body.classList.remove('is-loading')
+
+  requestAnimationFrame(() => {
+    document.body.classList.add('is-ready')
+  })
+}
 
 /* ── reveal on scroll ────────────────────────────────────────── */
 
@@ -49,7 +57,32 @@ function initReveals() {
   $$('[data-reveal]').forEach((el) => revealObserver.observe(el))
 }
 
-initReveals()
+let revealsStarted = false
+
+const startReveals = () => {
+  if (revealsStarted) return
+  revealsStarted = true
+  initReveals()
+}
+
+if (hasLoader) {
+  // Let the hero reveal play for the visitor, not behind a full-screen panel.
+  window.addEventListener('loader:done', startReveals, { once: true })
+  // Safety net if the loader module ever fails to call back.
+  setTimeout(startReveals, 6500)
+
+  try {
+    new Loader()
+  } catch (error) {
+    console.warn('[loader] could not start:', error)
+    loaderEl?.remove()
+    document.body.classList.remove('is-loading')
+    document.body.classList.add('is-ready')
+    window.dispatchEvent(new CustomEvent('loader:done'))
+  }
+} else {
+  startReveals()
+}
 
 /* ── Jakarta clock ───────────────────────────────────────────── */
 
@@ -299,10 +332,16 @@ const bootGalaxy = () => {
   })
 }
 
-// The 3D chunk is large, but the scene must be on screen from the start. Wait
-// for the first paint (so the hero/LCP text wins the race) and then boot during
-// idle time. The CSS starfield covers the gap while the chunk downloads.
+// The 3D chunk is large, but the scene must be on screen from the start. With
+// the loading curtain up we boot right away so the scene is already composited
+// when it lifts; on other pages we wait for the first paint and idle time. The
+// CSS starfield covers the gap while the chunk downloads.
 const scheduleGalaxy = () => {
+  if (hasLoader) {
+    bootGalaxy()
+    return
+  }
+
   if ('requestIdleCallback' in window) {
     requestIdleCallback(bootGalaxy, { timeout: 900 })
   } else {

@@ -23,10 +23,11 @@ export const GALAXY = {
   countDesktop: 100000,
   countMobile: 28000,
 
-  // Ambient mode is decorative backing, not a navigable scene, so it runs at
-  // roughly half the density and a fraction of the fill-rate.
-  countAmbientDesktop: 42000,
-  countAmbientMobile: 14000,
+  // Ambient mode is decorative backing, not a navigable scene. The top-down
+  // framing shows the whole disc at once, so it needs a little more dust than
+  // the old edge-on framing to keep the arms from looking sparse.
+  countAmbientDesktop: 60000,
+  countAmbientMobile: 20000,
 
   radius: 15,
   branches: 5,
@@ -47,8 +48,8 @@ export const GALAXY = {
 
   starfieldDesktop: 1500,
   starfieldMobile: 550,
-  starfieldAmbientDesktop: 900,
-  starfieldAmbientMobile: 320,
+  starfieldAmbientDesktop: 1400,
+  starfieldAmbientMobile: 480,
 
   colours: {
     inside: '#ffe7bd',
@@ -149,36 +150,41 @@ export const SECTIONS = [
    Ambient camera presets
    ─────────────────────────────────────────────────────────────
    Used on every page that is not the homepage galaxy track (and, with
-   `DOSSIER_CAMERA`, for the static dossier below it). The camera is a slow
-   cinematic drift: a low orbit, a breathing radius, a bob in height and a
-   tiny roll. `shiftX` pushes the disc off-centre so page copy keeps the calm
-   side of the frame; on phones the drift is scaled down in DriftCamera.
+   `DOSSIER_CAMERA`, for the static dossier below it).
+
+   The galaxy is a flat spiral on the XZ plane, so a shallow camera turns it
+   into an edge-on streak. These presets put the camera almost directly above
+   the core (`height` >> `distance`) and let it drift on a very slow orbit: the
+   disc stays fully readable while the arms parallax just enough to feel alive.
    ───────────────────────────────────────────────────────────── */
 
 export const AMBIENT_CAMERA = {
   angle: -0.55,
-  distance: 30,
-  height: 11,
-  speed: 0.012,
-  breathe: 1.8,
-  bob: 1.1,
-  lookDrift: 1.5,
-  shiftX: -5.4,
-  shiftY: -0.3,
-  roll: 0.018,
+  // Horizontal offset from the core. Small on purpose: the height below does
+  // the framing, this only adds a whisper of parallax as the camera orbits.
+  distance: 2.6,
+  // ~48 units up with a 46° FOV keeps the whole 30-unit disc in frame.
+  height: 48,
+  speed: 0.02,
+  breathe: 0.35,
+  bob: 1,
+  lookDrift: 0.6,
+  shiftX: 0,
+  shiftY: 0,
+  roll: 0.003,
 }
 
 export const DOSSIER_CAMERA = {
   angle: -0.95,
-  distance: 34,
-  height: 6.5,
-  speed: 0.009,
-  breathe: 2.2,
-  bob: 0.8,
-  lookDrift: 2,
+  distance: 2.2,
+  height: 50,
+  speed: 0.015,
+  breathe: 0.3,
+  bob: 0.9,
+  lookDrift: 0.5,
   shiftX: 0,
-  shiftY: 1.4,
-  roll: 0.012,
+  shiftY: 0,
+  roll: 0.002,
 }
 
 /**
@@ -189,28 +195,28 @@ export const AMBIENT_PRESETS = {
   tentang: {
     accent: PALETTE.violet,
     glow: ['156 140 246', '121 215 208'],
-    brightness: 0.62,
+    brightness: 0.72,
     colours: { inside: '#efeaff', mid: '#9c8cf6', outside: '#79d7d0' },
     camera: { ...AMBIENT_CAMERA, angle: -0.35 },
   },
   proyek: {
     accent: PALETTE.gold,
     glow: ['227 178 99', '156 140 246'],
-    brightness: 0.6,
+    brightness: 0.7,
     colours: { inside: '#ffeccc', mid: '#e3b263', outside: '#9c8cf6' },
     camera: { ...AMBIENT_CAMERA, angle: 0.35 },
   },
   kontak: {
     accent: PALETTE.cyan,
     glow: ['121 215 208', '227 178 99'],
-    brightness: 0.6,
+    brightness: 0.7,
     colours: { inside: '#e6fffb', mid: '#79d7d0', outside: '#e3b263' },
     camera: { ...AMBIENT_CAMERA, angle: -0.95 },
   },
   default: {
     accent: PALETTE.gold,
     glow: ['227 178 99', '121 215 208'],
-    brightness: 0.62,
+    brightness: 0.72,
     colours: GALAXY.colours,
     camera: AMBIENT_CAMERA,
   },

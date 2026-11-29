@@ -24,6 +24,7 @@ interface Props {
   variant?: string
   galaxy?: boolean
   galaxyAccent?: 'gold' | 'cyan' | 'violet'
+  sound?: boolean
 }
 
 const {
@@ -36,6 +37,7 @@ const {
   variant = '',
   galaxy = true,
   galaxyAccent,
+  sound = true,
 } = Astro.props
 
 const PAGE_ACCENT: Record<string, 'gold' | 'cyan' | 'violet'> = {
@@ -53,6 +55,7 @@ const accent = galaxyAccent ?? PAGE_ACCENT[active] ?? 'gold'
   galaxy={galaxy}
   galaxyMode="ambient"
   galaxyAccent={accent}
+  sound={sound}
 >
   <article class:list={['page', 'wrap', { [`page--${variant}`]: variant }]}>
     <Breadcrumbs items={breadcrumbs} />
