@@ -1,5 +1,6 @@
 import Cursor from '@/js/components/Cursor'
 import Ambient from '@/js/components/Ambient'
+import Loader from '@/js/components/Loader'
 
 const $ = (selector, scope = document) => scope.querySelector(selector)
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector))
@@ -7,13 +8,30 @@ const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(sel
 const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const isFinePointer = window.matchMedia('(pointer: fine)').matches
 
-/* ── ready state (no full-screen loader) ─────────────────────── */
+/* ── first-load scroll position ──────────────────────────────── */
 
-document.body.classList.remove('is-loading')
+// The homepage camera derives its spline from the document scroll. If the
+// browser restores a mid-page position before the anchors are measured, the
+// visitor can land past the galaxy track and the scene looks like it is missing.
+if (document.querySelector('#galaxy-track')) {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+  if (!window.location.hash) window.scrollTo(0, 0)
+}
 
-requestAnimationFrame(() => {
-  document.body.classList.add('is-ready')
-})
+/* ── loading curtain / ready state ───────────────────────────── */
+
+const loaderEl = document.getElementById('loader')
+const hasLoader = Boolean(loaderEl)
+
+// Pages without a curtain (everything except the homepage) are ready as soon as
+// the first frame paints.
+if (!hasLoader) {
+  document.body.classList.remove('is-loading')
+
+  requestAnimationFrame(() => {
+    document.body.classList.add('is-ready')
+  })
+}
 
 /* ── reveal on scroll ────────────────────────────────────────── */
 
@@ -39,7 +57,32 @@ function initReveals() {
   $$('[data-reveal]').forEach((el) => revealObserver.observe(el))
 }
 
-initReveals()
+let revealsStarted = false
+
+const startReveals = () => {
+  if (revealsStarted) return
+  revealsStarted = true
+  initReveals()
+}
+
+if (hasLoader) {
+  // Let the hero reveal play for the visitor, not behind a full-screen panel.
+  window.addEventListener('loader:done', startReveals, { once: true })
+  // Safety net if the loader module ever fails to call back.
+  setTimeout(startReveals, 6500)
+
+  try {
+    new Loader()
+  } catch (error) {
+    console.warn('[loader] could not start:', error)
+    loaderEl?.remove()
+    document.body.classList.remove('is-loading')
+    document.body.classList.add('is-ready')
+    window.dispatchEvent(new CustomEvent('loader:done'))
+  }
+} else {
+  startReveals()
+}
 
 /* ── Jakarta clock ───────────────────────────────────────────── */
 
@@ -256,7 +299,7 @@ const chromeLoop = () => {
 
   if (heroSection && heroMarquee) {
     const rect = heroSection.getBoundingClientRect()
-    const out = rect.bottom < window.innerHeight * 0.55
+    const out = rect.bottom < window.innerHeight * 0.75
     if (out !== marqueeOut) {
       marqueeOut = out
       heroMarquee.classList.toggle('is-out', out)
@@ -272,7 +315,7 @@ document.addEventListener('visibilitychange', () => {
   })
 })
 
-/* ── lazy-load the galaxy only on the homepage ───────────────── */
+/* ── lazy-load the galaxy on every page that renders a canvas ── */
 
 let galaxyRequested = false
 
@@ -285,15 +328,33 @@ const bootGalaxy = () => {
     document.querySelector('.scene')?.remove()
     document.querySelector('.scene-veil')?.remove()
     document.querySelector('#orbit')?.remove()
+    document.documentElement.classList.add('no-webgl')
   })
 }
 
-// The 3D chunk is large. Start it on the first sign of intent, or after a
-// generous delay, so it never competes with the hero/LCP text.
-window.addEventListener('scroll', bootGalaxy, { once: true, passive: true })
+// The 3D chunk is large, but the scene must be on screen from the start. With
+// the loading curtain up we boot right away so the scene is already composited
+// when it lifts; on other pages we wait for the first paint and idle time. The
+// CSS starfield covers the gap while the chunk downloads.
+const scheduleGalaxy = () => {
+  if (hasLoader) {
+    bootGalaxy()
+    return
+  }
+
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(bootGalaxy, { timeout: 900 })
+  } else {
+    setTimeout(bootGalaxy, 160)
+  }
+}
+
+requestAnimationFrame(() => requestAnimationFrame(scheduleGalaxy))
+
+// Safety nets: a first interaction or a slow idle scheduler still starts it.
 window.addEventListener('pointerdown', bootGalaxy, { once: true, passive: true })
 window.addEventListener('keydown', bootGalaxy, { once: true })
-setTimeout(bootGalaxy, 2500)
+setTimeout(bootGalaxy, 1200)
 
 /* ── signature ───────────────────────────────────────────────── */
 

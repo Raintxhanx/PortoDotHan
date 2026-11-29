@@ -3,6 +3,7 @@ import {
   PerspectiveCamera,
   Scene,
   sRGBEncoding,
+  Vector3,
   WebGLRenderer,
 } from 'three'
 
@@ -11,24 +12,34 @@ import CameraController from '@/js/galaxy/CameraController'
 import PortfolioState from '@/js/galaxy/PortfolioState'
 import UIProjector from '@/js/galaxy/UIProjector'
 import PerformanceMonitor from '@/js/galaxy/PerformanceMonitor'
+import DriftCamera from '@/js/galaxy/DriftCamera'
 import { bindCardAutoAdvance } from '@/js/galaxy/CardScroll'
+import { DOSSIER_CAMERA, getAmbientPreset } from '@/js/galaxy/galaxyConfig'
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+const damp = (current, target, lambda, dt) =>
+  current + (target - current) * (1 - Math.exp(-lambda * dt))
+
+// Pages without a `data-page` key (the 404) still get a matching mood from
+// their accent.
+const ACCENT_PAGE = { violet: 'tentang', cyan: 'kontak', gold: 'proyek' }
 
 /**
  * Render loop / scene manager.
  *
- * Responsibilities are deliberately narrow:
- *  - own the renderer, scene and camera
- *  - measure the document so scroll and the camera spline agree
- *  - tick the galaxy, camera rig, DOM projector and FPS watchdog
+ * Two modes share the same GPU resources:
+ *  - `portfolio` (homepage): the scroll spline, chapter nodes, HUD and raycast.
+ *  - `ambient` (every other page): the same galaxy, framed by a slow cinematic
+ *    drift, without nodes, tether, raycast or HUD.
  *
- * Galaxy particles live in GalaxyEngine, navigation in CameraController and
- * the HUD in UIProjector.
+ * The homepage can also flip into a `dossier` blend: the orbit HUD disappears,
+ * the dust dims and the camera eases from its last chapter into the drift while
+ * the visitor reads the static content below the track.
  */
 export default class Experience {
   constructor() {
     this.canvas = document.querySelector('.scene')
+    this.mode = document.body.dataset.galaxyMode === 'ambient' ? 'ambient' : 'portfolio'
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     this.isMobile = this.getIsMobile()
 
@@ -40,6 +51,13 @@ export default class Experience {
     this.scrollMeasureTimer = null
     this.hoverIndex = -1
 
+    this.accum = 0
+    this.hasRendered = false
+    this.needsRender = true
+    this.dossierMode = false
+    this.ambientBlend = 0
+    this._look = new Vector3()
+
     if (!this.canvas || !this.supportsWebGL()) {
       this.fallback()
       return
@@ -50,6 +68,10 @@ export default class Experience {
 
   getIsMobile() {
     return window.innerWidth < 768
+  }
+
+  getFov() {
+    return this.isMobile ? 60 : 46
   }
 
   supportsWebGL() {
@@ -71,13 +93,19 @@ export default class Experience {
 
   init() {
     try {
+      const ambient = this.mode === 'ambient'
+      const pageKey =
+        document.body.dataset.page ??
+        ACCENT_PAGE[document.body.dataset.galaxyAccent]
+      const preset = ambient ? getAmbientPreset(pageKey) : null
+
       this.renderer = new WebGLRenderer({
         canvas: this.canvas,
         // Additive point sprites are already soft-edged; MSAA would only cost
         // fill-rate. This is the cheapest antialiasing decision we can make.
         antialias: false,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: ambient ? 'default' : 'high-performance',
       })
       this.renderer.setClearColor(0x000000, 0)
       this.renderer.outputEncoding = sRGBEncoding
@@ -85,7 +113,7 @@ export default class Experience {
 
       this.scene = new Scene()
       this.camera = new PerspectiveCamera(
-        this.isMobile ? 60 : 46,
+        this.getFov(),
         window.innerWidth / window.innerHeight,
         0.1,
         240,
@@ -95,53 +123,74 @@ export default class Experience {
         isMobile: this.isMobile,
         reduced: this.reduced,
         pixelRatio: this.renderer.getPixelRatio(),
+        mode: this.mode,
+        colours: preset?.colours,
+        brightness: preset?.brightness,
+        withNodes: !ambient,
       })
 
-      this.state = new PortfolioState(this.galaxy.nodes)
-
-      this.cameraController = new CameraController({
+      this.driftCamera = new DriftCamera({
         camera: this.camera,
-        nodes: this.galaxy.nodes,
-        state: this.state,
+        preset: ambient ? preset.camera : DOSSIER_CAMERA,
         isMobile: this.isMobile,
         reduced: this.reduced,
-        onNodeSelect: (index) => this.focusSection(this.galaxy.nodes[index]?.id),
-        onHoverChange: (index) => this.setHover(index),
       })
 
-      this.uiProjector = new UIProjector({
-        camera: this.camera,
-        nodes: this.galaxy.nodes,
-        state: this.state,
-        isMobile: this.isMobile,
-        onFocus: (id) => this.focusSection(id),
-      })
+      if (ambient) {
+        this.setGlowFromPreset(preset)
+      } else {
+        this.state = new PortfolioState(this.galaxy.nodes)
 
-      bindCardAutoAdvance(
-        document.getElementById('orbit-card'),
-        () => this.focusSection(this.neighbourId(+1)),
-        () => this.focusSection(this.neighbourId(-1)),
-      )
+        this.cameraController = new CameraController({
+          camera: this.camera,
+          nodes: this.galaxy.nodes,
+          state: this.state,
+          isMobile: this.isMobile,
+          reduced: this.reduced,
+          onNodeSelect: (index) => this.focusSection(this.galaxy.nodes[index]?.id),
+          onHoverChange: (index) => this.setHover(index),
+        })
+
+        this.uiProjector = new UIProjector({
+          camera: this.camera,
+          nodes: this.galaxy.nodes,
+          state: this.state,
+          isMobile: this.isMobile,
+          onFocus: (id) => this.focusSection(id),
+        })
+
+        bindCardAutoAdvance(
+          document.getElementById('orbit-card'),
+          () => this.focusSection(this.neighbourId(+1)),
+          () => this.focusSection(this.neighbourId(-1)),
+        )
+
+        this.state.subscribe((detail) => {
+          this.galaxy.setActive(detail.section.index)
+          document.body.dataset.scene = detail.id
+        })
+
+        this.galaxy.setActive(this.state.getActiveSection()?.index ?? 0)
+        document.body.dataset.scene = this.state.active
+      }
 
       this.performance = new PerformanceMonitor({
         renderer: this.renderer,
         galaxy: this.galaxy,
         isMobile: this.isMobile,
+        targetFps: ambient ? 30 : 60,
       })
-
-      this.state.subscribe((detail) => {
-        this.galaxy.setActive(detail.section.index)
-        document.body.dataset.scene = detail.id
-      })
-
-      this.galaxy.setActive(this.state.getActiveSection()?.index ?? 0)
-      document.body.dataset.scene = this.state.active
 
       this.bind()
       this.resize()
 
-      if (this.reduced) this.cameraController.update(0)
-      else this.cameraController.update(0.016)
+      if (ambient) {
+        this.driftCamera.update(0)
+        this.camera.position.copy(this.driftCamera.position)
+        this.camera.lookAt(this.driftCamera.lookPoint)
+      } else {
+        this.cameraController.update(0.016)
+      }
 
       this.clock = new Clock()
       this.clock.start()
@@ -156,8 +205,18 @@ export default class Experience {
     }
   }
 
+  setGlowFromPreset(preset) {
+    if (!preset?.glow) return
+    const style = document.documentElement.style
+    style.setProperty('--glow-a', preset.glow[0])
+    style.setProperty('--glow-b', preset.glow[1])
+  }
+
   getPixelRatio() {
-    const cap = this.performance && this.performance.tier > 0 ? 1 : 2
+    // `degrade()` drops to 1x and never restores; a later resize must respect
+    // that decision instead of jumping the ratio back up.
+    const degraded = this.performance && this.performance.tier > 0
+    const cap = degraded ? 1 : (this.mode === 'portfolio' ? 2 : 1.5)
     return Math.min(window.devicePixelRatio || 1, cap)
   }
 
@@ -214,7 +273,7 @@ export default class Experience {
 
   /* ── public API ──────────────────────────────────────────── */
 
-  /** Kept for the existing IntersectionObserver in index.js. */
+  /** Kept for the existing IntersectionObserver in site/galaxy boot. */
   updateState(name) {
     if (!this.state) return
     // While a fly-to is in progress the target chapter is already active; do
@@ -233,10 +292,35 @@ export default class Experience {
     this.cameraController.focus(section.index)
   }
 
+  /**
+   * Homepage hand-off: blend the scroll camera into the dossier drift, dim the
+   * dust and hide the chapter markers while the static content is on screen.
+   */
+  setDossier(active) {
+    if (this.mode !== 'portfolio' || !this.galaxy) return
+
+    const next = Boolean(active)
+    if (next === this.dossierMode) return
+
+    this.dossierMode = next
+    document.body.classList.toggle('dossier-mode', next)
+    this.galaxy.setAmbient(next)
+    this.performance?.setTargetFps(next ? 30 : 60)
+    this.accum = 0
+    this.needsRender = true
+
+    if (next) this.driftCamera.seedFrom(this.camera.position)
+    // Reduced motion means no long camera glide between the two framings.
+    if (this.reduced) this.ambientBlend = next ? 1 : 0
+  }
+
   /** Stop rendering while the visitor reads the static content below. */
   setPaused(paused) {
     this.paused = Boolean(paused)
-    if (!this.paused) this.clock?.getDelta()
+    if (!this.paused) {
+      this.clock?.getDelta()
+      this.accum = 0
+    }
   }
 
   setHover(index) {
@@ -266,6 +350,7 @@ export default class Experience {
   }
 
   neighbourId(step) {
+    if (!this.state) return undefined
     const i = this.state.getActiveSection().index + step
     return this.galaxy.nodes[i]?.id
   }
@@ -277,28 +362,41 @@ export default class Experience {
 
     this.onVisibility = () => {
       this.visible = !document.hidden
-      if (this.visible && this.clock) this.clock.getDelta()
+      if (this.visible) {
+        this.clock?.getDelta()
+        this.accum = 0
+        this.needsRender = true
+      }
     }
 
-    // Some sections change height after fonts, images or the mobile sheet
-    // settle. Re-measure once scrolling stops so the last anchor is never
-    // stranded past the real maximum scroll.
-    this.onScrollMeasure = () => {
-      clearTimeout(this.scrollMeasureTimer)
-      this.scrollMeasureTimer = setTimeout(() => this.scheduleMeasure(), 180)
+    // Do not tear the scene down when the page is only entering the
+    // back/forward cache; it must come back exactly as it was.
+    this.onPageHide = (event) => {
+      if (!event.persisted) this.dispose()
     }
 
     window.addEventListener('resize', this.onResize, { passive: true })
-    window.addEventListener('scroll', this.onScrollMeasure, { passive: true })
     document.addEventListener('visibilitychange', this.onVisibility)
+    window.addEventListener('pagehide', this.onPageHide, { once: true })
 
-    window.addEventListener('load', () => this.scheduleMeasure(), { once: true })
-    document.fonts?.ready?.then(() => this.scheduleMeasure())
+    if (this.mode === 'portfolio') {
+      // Some sections change height after fonts, images or the mobile sheet
+      // settle. Re-measure once scrolling stops so the last anchor is never
+      // stranded past the real maximum scroll.
+      this.onScrollMeasure = () => {
+        clearTimeout(this.scrollMeasureTimer)
+        this.scrollMeasureTimer = setTimeout(() => this.scheduleMeasure(), 180)
+      }
 
-    const main = document.querySelector('main')
-    if (main && 'ResizeObserver' in window) {
-      this.resizeObserver = new ResizeObserver(() => this.scheduleMeasure())
-      this.resizeObserver.observe(main)
+      window.addEventListener('scroll', this.onScrollMeasure, { passive: true })
+      window.addEventListener('load', () => this.scheduleMeasure(), { once: true })
+      document.fonts?.ready?.then(() => this.scheduleMeasure())
+
+      const main = document.querySelector('main')
+      if (main && 'ResizeObserver' in window) {
+        this.resizeObserver = new ResizeObserver(() => this.scheduleMeasure())
+        this.resizeObserver.observe(main)
+      }
     }
 
     window.addEventListener('galaxy:quality', (event) => {
@@ -313,7 +411,7 @@ export default class Experience {
     this.isMobile = this.getIsMobile()
 
     this.camera.aspect = window.innerWidth / window.innerHeight
-    this.camera.fov = this.isMobile ? 60 : 46
+    this.camera.fov = this.getFov()
     this.camera.updateProjectionMatrix()
 
     const pixelRatio = this.getPixelRatio()
@@ -322,11 +420,41 @@ export default class Experience {
     this.galaxy.setPixelRatio(pixelRatio)
 
     if (wasMobile !== this.isMobile) {
-      this.cameraController.setViewport(this.isMobile)
-      this.uiProjector.setViewport(this.isMobile)
+      this.cameraController?.setViewport(this.isMobile)
+      this.uiProjector?.setViewport(this.isMobile)
+      if (this.driftCamera) this.driftCamera.isMobile = this.isMobile
     }
 
-    this.scheduleMeasure()
+    if (this.mode === 'portfolio') this.scheduleMeasure()
+    this.accum = 0
+    this.needsRender = true
+  }
+
+  /* ── camera ──────────────────────────────────────────────── */
+
+  updateCamera(dt) {
+    if (this.mode === 'portfolio') {
+      this.cameraController.update(dt)
+      this.ambientBlend = damp(this.ambientBlend, this.dossierMode ? 1 : 0, 2.4, dt)
+
+      if (this.ambientBlend < 0.002) return
+
+      this.driftCamera.update(dt)
+      const blend = this.ambientBlend
+
+      this._look
+        .copy(this.cameraController.lookPoint)
+        .lerp(this.driftCamera.lookPoint, blend)
+      this.camera.position.lerp(this.driftCamera.position, blend)
+      this.camera.lookAt(this._look)
+      if (this.driftCamera.roll) this.camera.rotateZ(this.driftCamera.roll * blend)
+      return
+    }
+
+    this.driftCamera.update(dt)
+    this.camera.position.copy(this.driftCamera.position)
+    this.camera.lookAt(this.driftCamera.lookPoint)
+    if (this.driftCamera.roll) this.camera.rotateZ(this.driftCamera.roll)
   }
 
   /* ── render loop ─────────────────────────────────────────── */
@@ -337,17 +465,45 @@ export default class Experience {
     const dt = Math.min(this.clock.getDelta(), 0.05)
     if (!this.visible || this.paused) return
 
-    this.time += dt
+    // The mobile menu is a full-screen blurred overlay; nothing behind it needs
+    // a new frame.
+    if (document.body.classList.contains('menu-open')) return
 
-    this.cameraController.update(dt)
+    // With reduced motion, an ambient page is a still image: render it once and
+    // only wake up for a resize or a visibility change.
+    const stillAmbient = this.mode === 'ambient' && this.reduced
+    if (stillAmbient && this.hasRendered && !this.needsRender) return
+    if (stillAmbient) this.needsRender = false
+
+    let frameDt = 0.016
+
+    if (!stillAmbient) {
+      // Ambient pages are decorative: 30fps is indistinguishable from 60fps
+      // for a slow drift and halves the GPU work. The dossier is calmer still.
+      const fps = this.mode === 'portfolio' ? (this.dossierMode ? 30 : 60) : 30
+      this.accum = Math.min(this.accum + dt, 0.1)
+      if (this.accum < 1 / fps) return
+
+      frameDt = Math.min(this.accum, 0.05)
+      this.accum = 0
+    }
+
+    this.time += frameDt
+
+    this.updateCamera(frameDt)
     this.syncActiveSection()
     this.camera.updateMatrixWorld()
 
-    this.galaxy.update(this.time, dt)
-    this.uiProjector.update(this.cameraController.progress)
-    this.performance.tick(dt)
+    this.galaxy.update(this.time, frameDt)
+    this.uiProjector?.update(this.cameraController?.progress ?? 0)
+    this.performance.tick(frameDt)
 
     this.renderer.render(this.scene, this.camera)
+
+    if (!this.hasRendered) {
+      this.hasRendered = true
+      document.body.classList.add('is-galaxy-ready')
+    }
   }
 
   dispose() {
@@ -357,10 +513,12 @@ export default class Experience {
     window.removeEventListener('resize', this.onResize)
     window.removeEventListener('scroll', this.onScrollMeasure)
     document.removeEventListener('visibilitychange', this.onVisibility)
+    window.removeEventListener('pagehide', this.onPageHide)
     this.resizeObserver?.disconnect()
     this.cameraController?.dispose()
     this.uiProjector?.dispose()
     this.galaxy?.dispose()
     this.renderer?.dispose()
+    document.body.classList.remove('is-galaxy-ready', 'dossier-mode')
   }
 }

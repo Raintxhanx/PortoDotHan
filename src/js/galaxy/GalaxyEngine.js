@@ -36,15 +36,37 @@ const TAU = Math.PI * 2
  * resources and exposes the chapter node positions for raycasting.
  */
 export default class GalaxyEngine {
-  constructor(scene, { isMobile = false, reduced = false, pixelRatio = 1 } = {}) {
+  constructor(
+    scene,
+    {
+      isMobile = false,
+      reduced = false,
+      pixelRatio = 1,
+      mode = 'portfolio',
+      colours = null,
+      brightness = null,
+      withNodes = mode === 'portfolio',
+    } = {},
+  ) {
     this.scene = scene
     this.isMobile = isMobile
     this.reduced = reduced
     this.pixelRatio = pixelRatio
+    this.mode = mode
     this.time = 0
 
-    this.count = isMobile ? GALAXY.countMobile : GALAXY.countDesktop
-    this.starCount = isMobile ? GALAXY.starfieldMobile : GALAXY.starfieldDesktop
+    const ambient = mode !== 'portfolio'
+    this.colours = colours ?? GALAXY.colours
+    this.baseBrightness = brightness ?? GALAXY.brightness
+    this.brightness = this.baseBrightness
+    this.ambient = false
+
+    this.count = isMobile
+      ? (ambient ? GALAXY.countAmbientMobile : GALAXY.countMobile)
+      : (ambient ? GALAXY.countAmbientDesktop : GALAXY.countDesktop)
+    this.starCount = isMobile
+      ? (ambient ? GALAXY.starfieldAmbientMobile : GALAXY.starfieldMobile)
+      : (ambient ? GALAXY.starfieldAmbientDesktop : GALAXY.starfieldDesktop)
 
     this.parameters = {
       count: this.count,
@@ -55,15 +77,16 @@ export default class GalaxyEngine {
       randomnessPower: GALAXY.randomnessPower,
       thickness: GALAXY.thickness,
       spiral: GALAXY.spiral,
-      insideColor: GALAXY.colours.inside,
-      midColor: GALAXY.colours.mid,
-      outsideColor: GALAXY.colours.outside,
+      insideColor: this.colours.inside,
+      midColor: this.colours.mid,
+      outsideColor: this.colours.outside,
     }
 
     this.group = new Group()
     this.group.name = 'galaxy'
     scene.add(this.group)
 
+    this.withNodes = withNodes
     this.nodes = createSectionNodes()
     this.nodeGeometry = null
     this.nebulaTextures = []
@@ -71,8 +94,12 @@ export default class GalaxyEngine {
     this.buildDust()
     this.buildNebula()
     this.buildStarfield()
-    this.buildNodes()
-    this.buildTether()
+
+    // Ambient pages have no chapter markers, tether or raycast targets.
+    if (withNodes) {
+      this.buildNodes()
+      this.buildTether()
+    }
   }
 
   /* ── galaxy dust ─────────────────────────────────────────── */
@@ -86,9 +113,9 @@ export default class GalaxyEngine {
     const phases = new Float32Array(this.count)
 
     const { radius: maxRadius, branches, randomness: spread, randomnessPower, thickness, spiral } = this.parameters
-    const inside = new Color(GALAXY.colours.inside)
-    const mid = new Color(GALAXY.colours.mid)
-    const outside = new Color(GALAXY.colours.outside)
+    const inside = new Color(this.colours.inside)
+    const mid = new Color(this.colours.mid)
+    const outside = new Color(this.colours.outside)
     const mixed = new Color()
 
     for (let i = 0; i < this.count; i += 1) {
@@ -141,7 +168,7 @@ export default class GalaxyEngine {
       uPixelRatio: { value: this.pixelRatio },
       uSpin: { value: this.reduced ? 0 : GALAXY.spinSpeed },
       uDrift: { value: this.reduced ? 0 : 1 },
-      uBrightness: { value: GALAXY.brightness },
+      uBrightness: { value: this.baseBrightness },
     }
 
     this.dustMaterial = new ShaderMaterial({
@@ -183,9 +210,9 @@ export default class GalaxyEngine {
     this.nebulaTextures.push(texture)
 
     const specs = [
-      { color: GALAXY.colours.mid, x: 0, y: 0, z: 0, scale: 34, opacity: 0.13 },
-      { color: GALAXY.colours.outside, x: -5, y: -1.2, z: 5, scale: 26, opacity: 0.08 },
-      { color: GALAXY.colours.inside, x: 4.5, y: 0.9, z: -4, scale: 21, opacity: 0.1 },
+      { color: this.colours.mid, x: 0, y: 0, z: 0, scale: 34, opacity: 0.13 },
+      { color: this.colours.outside, x: -5, y: -1.2, z: 5, scale: 26, opacity: 0.08 },
+      { color: this.colours.inside, x: 4.5, y: 0.9, z: -4, scale: 21, opacity: 0.1 },
     ]
 
     this.nebula = new Group()
@@ -225,8 +252,8 @@ export default class GalaxyEngine {
       new Color('#f1ede3'),
       new Color('#f1ede3'),
       new Color('#f1ede3'),
-      new Color(GALAXY.colours.mid),
-      new Color(GALAXY.colours.outside),
+      new Color(this.colours.mid),
+      new Color(this.colours.outside),
     ]
 
     for (let i = 0; i < this.starCount; i += 1) {
@@ -352,7 +379,7 @@ export default class GalaxyEngine {
 
     const geometry = new BufferGeometry().setFromPoints(points)
     const material = new LineBasicMaterial({
-      color: new Color(GALAXY.colours.mid),
+      color: new Color(this.colours.mid),
       transparent: true,
       opacity: 0.16,
       blending: AdditiveBlending,
@@ -401,17 +428,32 @@ export default class GalaxyEngine {
     if (this.tether) this.tether.visible = visible
   }
 
+  /**
+   * Dossier mode: keep the dust alive but pull the chapter markers away and
+   * dim it a touch so the copy stays readable over the top-down disc.
+   */
+  setAmbient(active) {
+    this.ambient = Boolean(active)
+    if (this.nodePoints) this.nodePoints.visible = !this.ambient
+    if (this.tether) this.tether.visible = !this.ambient
+  }
+
   update(time, dt) {
     this.time = time
     const shaderTime = this.reduced ? 0 : time
+    const target = this.ambient ? this.baseBrightness * 0.72 : this.baseBrightness
+    this.brightness += (target - this.brightness) * (1 - Math.exp(-2.4 * dt))
 
-    if (this.dustUniforms) this.dustUniforms.uTime.value = shaderTime
+    if (this.dustUniforms) {
+      this.dustUniforms.uTime.value = shaderTime
+      this.dustUniforms.uBrightness.value = this.brightness
+    }
     if (this.starUniforms) this.starUniforms.uTime.value = shaderTime
     if (this.nodeUniforms) this.nodeUniforms.uTime.value = shaderTime
 
     if (!this.reduced) {
-      this.starfield.rotation.y += dt * 0.006
-      this.nebula.rotation.y += dt * 0.004
+      if (this.starfield) this.starfield.rotation.y += dt * 0.006
+      if (this.nebula) this.nebula.rotation.y += dt * 0.004
     }
   }
 

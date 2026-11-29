@@ -32,10 +32,22 @@ interface Props {
   active?: string
   sound?: boolean
   galaxy?: boolean
+  galaxyMode?: 'portfolio' | 'ambient'
+  galaxyAccent?: 'gold' | 'cyan' | 'violet'
+  loader?: boolean
   bodyClass?: string
 }
 
-const { seo, active = '', sound = false, galaxy = false, bodyClass = '' } = Astro.props
+const {
+  seo,
+  active = '',
+  sound = false,
+  galaxy = false,
+  galaxyMode = 'portfolio',
+  galaxyAccent = 'gold',
+  loader = false,
+  bodyClass = '',
+} = Astro.props
 ---
 
 <!doctype html>
@@ -44,25 +56,60 @@ const { seo, active = '', sound = false, galaxy = false, bodyClass = '' } = Astr
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <script is:inline>document.documentElement.classList.add('js')</script>
+    <script is:inline>
+      document.documentElement.classList.add('js')
+      // The homepage galaxy derives its camera from scroll; never restore a
+      // mid-page position before the scene has measured the document.
+      if (location.pathname === '/' && 'scrollRestoration' in history) {
+        history.scrollRestoration = 'manual'
+      }
+    </script>
     <Seo {...seo} />
     <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <noscript
+      set:html="<style>.loader{display:none!important}body.is-loading{overflow:auto!important}</style>"
+    ></noscript>
   </head>
 
-  <body class:list={[bodyClass, { 'is-home': galaxy }]}>
+  <body
+    class:list={[bodyClass, { 'is-home': galaxy, 'is-loading': loader }]}
+    data-galaxy-mode={galaxy ? galaxyMode : undefined}
+    data-galaxy-accent={galaxy ? galaxyAccent : undefined}
+    data-page={active || undefined}
+  >
+    {loader && (
+      <div class="loader" id="loader" aria-hidden="true">
+        <div class="loader__inner">
+          <div class="loader__top">
+            <span class="mono">Portfolio — 2026</span>
+            <span class="mono">JKT / UTC+7</span>
+          </div>
+          <div class="loader__name">
+            Raihan <em>Fathoni</em>
+          </div>
+          <div class="loader__bar"><span id="loader-bar"></span></div>
+          <div class="loader__bottom">
+            <span class="mono">Charting the galaxy</span>
+            <span class="mono"><b id="load-count">00</b>%</span>
+          </div>
+        </div>
+      </div>
+    )}
+
     <a class="skip" href="#main">Lewati ke konten</a>
 
     <div class="ambient" aria-hidden="true">
       <div class="ambient__glow ambient__glow--a"></div>
       <div class="ambient__glow ambient__glow--b"></div>
       <div class="ambient__grid"></div>
+      <div class="ambient__stars"></div>
     </div>
 
     {galaxy && <canvas class="scene" aria-hidden="true"></canvas>}
     {galaxy && <div class="scene-veil" aria-hidden="true"></div>}
 
-    {galaxy && (
+    {galaxy && galaxyMode === 'portfolio' && (
       <div class="orbit" id="orbit">
         <div class="orbit__markers" id="orbit-markers" role="group" aria-label="Bab galaksi"></div>
 
@@ -118,11 +165,25 @@ const { seo, active = '', sound = false, galaxy = false, bodyClass = '' } = Astr
 
     <Footer />
 
-    {galaxy && <div id="card-layer"></div>}
+    {galaxy && galaxyMode === 'portfolio' && <div id="card-layer"></div>}
 
     <div class="toast" id="toast" role="status" aria-live="polite">
       <span class="mono">Disalin ke clipboard</span>
     </div>
+
+    <script is:inline>
+      // Last-resort unlock: if the module graph ever fails to execute, never
+      // leave the visitor behind the curtain or with hidden reveal content.
+      setTimeout(function () {
+        var loader = document.getElementById('loader')
+        if (!loader) return
+        document.body.classList.remove('is-loading')
+        document.body.classList.add('is-ready')
+        var reveals = document.querySelectorAll('[data-reveal]')
+        for (var i = 0; i < reveals.length; i += 1) reveals[i].classList.add('is-in')
+        loader.remove()
+      }, 7000)
+    </script>
 
     <script>
       import '../scripts/site.js'

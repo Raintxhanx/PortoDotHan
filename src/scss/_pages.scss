@@ -339,6 +339,9 @@
 
 /* ── homepage dossier ────────────────────────────────────────── */
 
+/* The dossier floats over the live galaxy instead of covering it. The scrim is
+   deliberately light: the top-down disc stays visible through the section and
+   drifts behind the copy as a slow parallax. */
 .dossier {
   position: relative;
   z-index: 4;
@@ -346,7 +349,25 @@
   border-top: 1px solid var(--line);
   background:
     radial-gradient(90% 40% at 18% 0%, rgba(227, 178, 99, 0.06), transparent 70%),
-    var(--ink);
+    radial-gradient(70% 46% at 84% 34%, rgba(121, 215, 208, 0.04), transparent 74%),
+    linear-gradient(
+      180deg,
+      rgba(7, 8, 12, 0.56) 0%,
+      rgba(7, 8, 12, 0.4) 12%,
+      rgba(7, 8, 12, 0.44) 60%,
+      rgba(7, 8, 12, 0.68) 100%
+    );
+}
+
+.dossier::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 22vh;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--ink), transparent);
+  opacity: 0.45;
 }
 
 .dossier__head {
@@ -853,17 +874,27 @@
 
 /* ── hand-off from galaxy to static content ──────────────────── */
 
-.scene,
 .scene-veil,
 .orbit {
   transition: opacity 0.8s var(--ease);
 }
 
-.galaxy-done .scene,
-.galaxy-done .scene-veil,
+/* Only the HUD leaves when the dossier arrives. The galaxy stays behind it as a
+   dimmed, drifting backdrop. */
 .galaxy-done .orbit {
   opacity: 0;
   pointer-events: none;
+}
+
+/* Children opt back into pointer events, so hide them explicitly too. */
+.galaxy-done .orbit-card,
+.galaxy-done .orbit-marker {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.dossier-mode .scene-veil {
+  opacity: 0.4;
 }
 
 /* ── responsive ──────────────────────────────────────────────── */

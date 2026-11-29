@@ -7,7 +7,17 @@
 .scroll-spacer { height: 500vh; }
 
 .scene {
+  opacity: 0;
+  transition: opacity 1.1s var(--ease);
+}
+
+body.is-galaxy-ready .scene {
   opacity: 0.82;
+}
+
+/* Keep the galaxy visible while the dossier is read, but pull it back. */
+body.dossier-mode .scene {
+  opacity: 0.75;
 }
 
 .scene-veil {
@@ -31,6 +41,33 @@
     );
 }
 
+/* Content pages: the disc is centred and seen from above, so the veil only
+   darkens the edges and the copy column. The core stays bright. */
+body[data-galaxy-mode='ambient'] .scene-veil {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(7, 8, 12, 0.5) 0%,
+      rgba(7, 8, 12, 0.3) 26%,
+      rgba(7, 8, 12, 0.05) 54%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 62% 62% at 50% 46%,
+      transparent 0%,
+      transparent 46%,
+      rgba(7, 8, 12, 0.24) 78%,
+      rgba(7, 8, 12, 0.62) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 8, 12, 0.6) 0%,
+      rgba(7, 8, 12, 0.04) 18%,
+      rgba(7, 8, 12, 0.05) 70%,
+      rgba(7, 8, 12, 0.66) 100%
+    );
+}
+
 .orbit {
   position: fixed;
   inset: 0;
@@ -45,12 +82,14 @@ body.is-loading .orbit,
 }
 
 @media (max-width: 767px) {
-  body {
+  body[data-galaxy-mode='portfolio'] {
     /* Keep the end of the document clear of the fixed bottom sheet. */
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 }
 
+.no-webgl .scene,
+.no-webgl .scene-veil,
 .no-webgl .orbit {
   display: none;
 }
@@ -725,6 +764,17 @@ body.is-loading .orbit,
       rgba(7, 8, 12, 0.18) 0%,
       rgba(7, 8, 12, 0.28) 46%,
       rgba(7, 8, 12, 0.78) 100%
+    );
+  }
+
+  /* On phones the galaxy sits behind the copy, so keep the lower half darker. */
+  body[data-galaxy-mode='ambient'] .scene-veil {
+    background: linear-gradient(
+      180deg,
+      rgba(7, 8, 12, 0.7) 0%,
+      rgba(7, 8, 12, 0.22) 24%,
+      rgba(7, 8, 12, 0.34) 64%,
+      rgba(7, 8, 12, 0.82) 100%
     );
   }
 

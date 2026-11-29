@@ -227,6 +227,32 @@ html.js [data-reveal].is-in {
   -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 45%, #000 10%, transparent 78%);
 }
 
+/* Cheap CSS-only star dust. It covers the moment between first paint and the
+   WebGL chunk, and stays as the permanent backdrop when WebGL is unavailable.
+   Static on purpose: the galaxy supplies the motion, this layer is free. */
+.ambient__stars {
+  position: absolute;
+  inset: -12%;
+  background-image:
+    radial-gradient(1.2px 1.2px at 20% 30%, rgba(241, 237, 227, 0.75), transparent 60%),
+    radial-gradient(1px 1px at 71% 18%, rgba(241, 237, 227, 0.5), transparent 60%),
+    radial-gradient(1.4px 1.4px at 44% 72%, rgba(227, 178, 99, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 86% 61%, rgba(121, 215, 208, 0.45), transparent 60%),
+    radial-gradient(1px 1px at 12% 82%, rgba(241, 237, 227, 0.4), transparent 60%);
+  background-size: 340px 340px, 460px 460px, 520px 520px, 380px 380px, 600px 600px;
+  background-repeat: repeat;
+  opacity: 0.55;
+  transition: opacity 1.2s var(--ease);
+}
+
+body.is-galaxy-ready .ambient__stars {
+  opacity: 0.2;
+}
+
+.no-webgl .ambient__stars {
+  opacity: 1;
+}
+
 .scene {
   position: fixed;
   inset: 0;
