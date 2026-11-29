@@ -24,3 +24,20 @@
   --glow-a: 227 178 99;
   --glow-b: 121 215 208;
 }
+
+/* Ambient pages pick their mood from the first paint, before the WebGL chunk
+   loads. The homepage keeps driving the glow from the chapter palette in JS. */
+body[data-galaxy-mode='ambient'][data-galaxy-accent='violet'] {
+  --glow-a: 156 140 246;
+  --glow-b: 121 215 208;
+}
+
+body[data-galaxy-mode='ambient'][data-galaxy-accent='gold'] {
+  --glow-a: 227 178 99;
+  --glow-b: 156 140 246;
+}
+
+body[data-galaxy-mode='ambient'][data-galaxy-accent='cyan'] {
+  --glow-a: 121 215 208;
+  --glow-b: 227 178 99;
+}

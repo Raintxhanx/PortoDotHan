@@ -14,6 +14,7 @@ export default class Ambient {
     if (!button) return
 
     button.addEventListener('click', () => this.toggle())
+    this.initAutoplay()
   }
 
   /** Create the audio element on first user gesture, not on page load. */
@@ -23,9 +24,55 @@ export default class Ambient {
     this.audio = new Audio('/audio/Lullabye.mp3')
     this.audio.loop = true
     this.audio.volume = 0.35
-    this.audio.preload = 'none'
+    this.audio.preload = 'auto' // Ubah dari 'none' agar langsung dimuat
 
     return this.audio
+  }
+
+  updateUI() {
+    if (!this.button) return
+    this.button.classList.toggle('is-on', this.playing)
+    this.button.setAttribute('aria-pressed', String(this.playing))
+  }
+
+  /** Panggil method ini di dalam constructor() atau saat inisialisasi class */
+  async initAutoplay() {
+    const audio = this.ensureAudio()
+
+    const cleanup = () => {
+      window.removeEventListener('pointerdown', onFirstGesture)
+      window.removeEventListener('keydown', onFirstGesture)
+    }
+
+    const tryPlay = async () => {
+      if (this.playing) return
+      try {
+        await audio.play()
+        this.playing = true
+        this.updateUI()
+        cleanup()
+      } catch {
+        // Diblokir browser sampai ada interaksi pertama dari user
+      }
+    }
+
+    const onFirstGesture = (e) => {
+      // Hindari bentrok jika interaksi pertama user adalah klik tombol Suara itu sendiri
+      if (this.button && this.button.contains(e.target)) {
+        cleanup()
+        return
+      }
+      tryPlay()
+    }
+
+    // 1. Coba langsung putar saat halaman dibuka
+    await tryPlay()
+
+    // 2. Jika diblokir browser, putar otomatis saat klik/ketuk pertama di halaman
+    if (!this.playing) {
+      window.addEventListener('pointerdown', onFirstGesture, { passive: true })
+      window.addEventListener('keydown', onFirstGesture, { passive: true })
+    }
   }
 
   async toggle() {
@@ -45,7 +92,6 @@ export default class Ambient {
       }
     }
 
-    this.button.classList.toggle('is-on', this.playing)
-    this.button.setAttribute('aria-pressed', String(this.playing))
+    this.updateUI()
   }
 }

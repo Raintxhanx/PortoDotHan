@@ -1,46 +1,18 @@
 import Experience from '@/js/components/Experience'
 
 /**
- * Homepage-only galaxy boot.
+ * Galaxy boot for every page.
  *
- * Loaded lazily from site.js, so Three.js never reaches subpages and does not
- * compete with the LCP text on the homepage.
+ * The homepage runs the `portfolio` mode: scroll spline, chapter nodes and the
+ * floating HUD. Every other page runs `ambient` mode: the same particle system
+ * framed by a slow cinematic drift. The module is still loaded lazily from
+ * site.js, so Three.js never blocks the first paint.
  */
 
 const $ = (selector, scope = document) => scope.querySelector(selector)
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector))
 
-const PALETTES = {
-  hero: [
-    [227, 178, 99],
-    [121, 215, 208],
-  ],
-  about: [
-    [156, 140, 246],
-    [227, 178, 99],
-  ],
-  toolkit: [
-    [121, 215, 208],
-    [156, 140, 246],
-  ],
-  work: [
-    [227, 178, 99],
-    [156, 140, 246],
-  ],
-  now: [
-    [121, 215, 208],
-    [227, 178, 99],
-  ],
-  contact: [
-    [227, 178, 99],
-    [156, 140, 246],
-  ],
-}
-
-let currentPalette = PALETTES.hero.map((color) => [...color])
-let paletteTarget = PALETTES.hero
-
-const rootStyle = document.documentElement.style
+const isPortfolio = document.body.dataset.galaxyMode === 'portfolio'
 
 let experience = null
 try {
@@ -50,80 +22,133 @@ try {
   $('.scene')?.remove()
   $('.scene-veil')?.remove()
   $('#orbit')?.remove()
+  document.documentElement.classList.add('no-webgl')
 }
 
-/* ── section / palette state ─────────────────────────────────── */
-
-const sectionObserver = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return
-      const name = entry.target.dataset.scene
-      if (!name) return
-
-      experience?.updateState(name)
-      document.body.dataset.scene = name
-      paletteTarget = PALETTES[name] || PALETTES.hero
-    })
-  },
-  { rootMargin: '-42% 0px -42% 0px', threshold: 0 },
-)
-
-$$('section[data-scene]').forEach((section) => sectionObserver.observe(section))
-
-window.addEventListener('galaxy:section', (event) => {
-  const name = event.detail?.id
-  if (!name) return
-  document.body.dataset.scene = name
-  paletteTarget = PALETTES[name] || PALETTES.hero
-})
-
-/* ── ambient colour blending ─────────────────────────────────── */
-
-const paletteLoop = () => {
-  requestAnimationFrame(paletteLoop)
-
-  for (let i = 0; i < 2; i += 1) {
-    for (let channel = 0; channel < 3; channel += 1) {
-      currentPalette[i][channel] += (paletteTarget[i][channel] - currentPalette[i][channel]) * 0.035
-    }
+if (isPortfolio) {
+  const PALETTES = {
+    hero: [
+      [227, 178, 99],
+      [121, 215, 208],
+    ],
+    about: [
+      [156, 140, 246],
+      [227, 178, 99],
+    ],
+    toolkit: [
+      [121, 215, 208],
+      [156, 140, 246],
+    ],
+    work: [
+      [227, 178, 99],
+      [156, 140, 246],
+    ],
+    now: [
+      [121, 215, 208],
+      [227, 178, 99],
+    ],
+    contact: [
+      [227, 178, 99],
+      [156, 140, 246],
+    ],
   }
 
-  rootStyle.setProperty('--glow-a', currentPalette[0].map((value) => Math.round(value)).join(' '))
-  rootStyle.setProperty('--glow-b', currentPalette[1].map((value) => Math.round(value)).join(' '))
-}
+  const currentPalette = PALETTES.hero.map((color) => [...color])
+  let paletteTarget = PALETTES.hero
+  let writtenGlow = ''
+  let paletteSettled = false
 
-paletteLoop()
+  const rootStyle = document.documentElement.style
 
-/* ── hand off from galaxy to the static dossier ──────────────── */
+  /* ── section / palette state ───────────────────────────────── */
 
-const dossier = $('#dossier')
-
-if (dossier) {
-  const dossierObserver = new IntersectionObserver(
+  const sectionObserver = new IntersectionObserver(
     (entries) => {
-      const done = entries.some((entry) => entry.isIntersecting)
-      document.body.classList.toggle('galaxy-done', done)
-      experience?.setPaused?.(done)
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        const name = entry.target.dataset.scene
+        if (!name) return
+
+        experience?.updateState(name)
+        document.body.dataset.scene = name
+        paletteTarget = PALETTES[name] || PALETTES.hero
+        paletteSettled = false
+      })
     },
-    { rootMargin: '0px 0px -12% 0px', threshold: 0 },
+    { rootMargin: '-42% 0px -42% 0px', threshold: 0 },
   )
 
-  dossierObserver.observe(dossier)
-}
+  $$('section[data-scene]').forEach((section) => sectionObserver.observe(section))
 
-/* ── orbit CTA still flies between chapters ──────────────────── */
+  window.addEventListener('galaxy:section', (event) => {
+    const name = event.detail?.id
+    if (!name) return
+    document.body.dataset.scene = name
+    paletteTarget = PALETTES[name] || PALETTES.hero
+    paletteSettled = false
+  })
 
-$('#orbit-cta')?.addEventListener('click', (event) => {
-  const href = event.currentTarget.getAttribute('href')
-  const id = href?.replace(/^#/, '')
-  if (!id) return
+  /* ── ambient colour blending ───────────────────────────────── */
 
-  if (experience?.state?.getSection?.(id)) {
-    event.preventDefault()
-    experience.focusSection(id)
+  const paletteLoop = () => {
+    requestAnimationFrame(paletteLoop)
+    if (paletteSettled) return
+
+    let moving = false
+
+    for (let i = 0; i < 2; i += 1) {
+      for (let channel = 0; channel < 3; channel += 1) {
+        const delta = paletteTarget[i][channel] - currentPalette[i][channel]
+        if (Math.abs(delta) > 0.5) moving = true
+        currentPalette[i][channel] += delta * 0.035
+      }
+    }
+
+    // Writing a custom property every frame invalidates the blurred ambient
+    // glows. Only touch the DOM when the rounded colour actually changed.
+    const glow = `${currentPalette[0].map((value) => Math.round(value)).join(' ')}|${currentPalette[1].map((value) => Math.round(value)).join(' ')}`
+    if (glow !== writtenGlow) {
+      writtenGlow = glow
+      const [a, b] = glow.split('|')
+      rootStyle.setProperty('--glow-a', a)
+      rootStyle.setProperty('--glow-b', b)
+    }
+
+    if (!moving) paletteSettled = true
   }
-})
+
+  paletteLoop()
+
+  /* ── hand the galaxy over to the static dossier ────────────── */
+
+  const dossier = $('#dossier')
+
+  if (dossier) {
+    const dossierObserver = new IntersectionObserver(
+      (entries) => {
+        const done = entries.some((entry) => entry.isIntersecting)
+        document.body.classList.toggle('galaxy-done', done)
+        experience?.setDossier?.(done)
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0 },
+    )
+
+    dossierObserver.observe(dossier)
+  }
+
+  /* ── orbit CTA still flies between chapters ────────────────── */
+
+  $('#orbit-cta')?.addEventListener('click', (event) => {
+    const href = event.currentTarget.getAttribute('href')
+    const id = href?.replace(/^#/, '')
+    if (!id) return
+
+    if (experience?.state?.getSection?.(id)) {
+      event.preventDefault()
+      experience.focusSection(id)
+    }
+  })
+}
 
 /* ── debug hook ──────────────────────────────────────────────── */
 

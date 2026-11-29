@@ -7,18 +7,28 @@
  * (avoids oscillation between quality levels).
  */
 export default class PerformanceMonitor {
-  constructor({ renderer, galaxy, isMobile = false }) {
+  constructor({ renderer, galaxy, isMobile = false, targetFps = 60 }) {
     this.renderer = renderer
     this.galaxy = galaxy
     this.isMobile = isMobile
+    this.targetFps = targetFps
 
     this.grace = 2.6
     this.elapsed = 0
     this.frames = 0
-    this.fps = 60
+    this.fps = targetFps
     this.lowStreak = 0
     this.tier = 0
     this.enabled = true
+  }
+
+  /**
+   * Ambient mode deliberately renders at 30fps, and the dossier dips to 30 too.
+   * The watchdog has to compare against that budget, not a hard-coded 60.
+   */
+  setTargetFps(fps) {
+    this.targetFps = fps
+    this.lowStreak = 0
   }
 
   tick(dt) {
@@ -38,7 +48,8 @@ export default class PerformanceMonitor {
     this.elapsed = 0
     this.frames = 0
 
-    if (this.fps < 45) this.lowStreak += 1
+    const threshold = Math.max(16, this.targetFps * 0.72)
+    if (this.fps < threshold) this.lowStreak += 1
     else this.lowStreak = 0
 
     if (this.lowStreak >= 3) this.degrade()

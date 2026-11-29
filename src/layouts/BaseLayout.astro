@@ -32,10 +32,20 @@ interface Props {
   active?: string
   sound?: boolean
   galaxy?: boolean
+  galaxyMode?: 'portfolio' | 'ambient'
+  galaxyAccent?: 'gold' | 'cyan' | 'violet'
   bodyClass?: string
 }
 
-const { seo, active = '', sound = false, galaxy = false, bodyClass = '' } = Astro.props
+const {
+  seo,
+  active = '',
+  sound = false,
+  galaxy = false,
+  galaxyMode = 'portfolio',
+  galaxyAccent = 'gold',
+  bodyClass = '',
+} = Astro.props
 ---
 
 <!doctype html>
@@ -44,25 +54,38 @@ const { seo, active = '', sound = false, galaxy = false, bodyClass = '' } = Astr
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <script is:inline>document.documentElement.classList.add('js')</script>
+    <script is:inline>
+      document.documentElement.classList.add('js')
+      // The homepage galaxy derives its camera from scroll; never restore a
+      // mid-page position before the scene has measured the document.
+      if (location.pathname === '/' && 'scrollRestoration' in history) {
+        history.scrollRestoration = 'manual'
+      }
+    </script>
     <Seo {...seo} />
     <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   </head>
 
-  <body class:list={[bodyClass, { 'is-home': galaxy }]}>
+  <body
+    class:list={[bodyClass, { 'is-home': galaxy }]}
+    data-galaxy-mode={galaxy ? galaxyMode : undefined}
+    data-galaxy-accent={galaxy ? galaxyAccent : undefined}
+    data-page={active || undefined}
+  >
     <a class="skip" href="#main">Lewati ke konten</a>
 
     <div class="ambient" aria-hidden="true">
       <div class="ambient__glow ambient__glow--a"></div>
       <div class="ambient__glow ambient__glow--b"></div>
       <div class="ambient__grid"></div>
+      <div class="ambient__stars"></div>
     </div>
 
     {galaxy && <canvas class="scene" aria-hidden="true"></canvas>}
     {galaxy && <div class="scene-veil" aria-hidden="true"></div>}
 
-    {galaxy && (
+    {galaxy && galaxyMode === 'portfolio' && (
       <div class="orbit" id="orbit">
         <div class="orbit__markers" id="orbit-markers" role="group" aria-label="Bab galaksi"></div>
 
@@ -118,7 +141,7 @@ const { seo, active = '', sound = false, galaxy = false, bodyClass = '' } = Astr
 
     <Footer />
 
-    {galaxy && <div id="card-layer"></div>}
+    {galaxy && galaxyMode === 'portfolio' && <div id="card-layer"></div>}
 
     <div class="toast" id="toast" role="status" aria-live="polite">
       <span class="mono">Disalin ke clipboard</span>

@@ -65,6 +65,10 @@ export default class CameraController {
     this._direction = new Vector3()
     this._temp = new Vector3()
 
+    // Exposed so Experience can blend the portfolio framing into the dossier
+    // drift without re-deriving the look target.
+    this.lookPoint = new Vector3()
+
     this.buildPath()
     this.bind()
   }
@@ -324,6 +328,7 @@ export default class CameraController {
     }
 
     this.camera.lookAt(this._lookPos)
+    this.lookPoint.copy(this._lookPos)
   }
 
   updateRaycast() {

@@ -7,6 +7,16 @@ const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(sel
 const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const isFinePointer = window.matchMedia('(pointer: fine)').matches
 
+/* ── first-load scroll position ──────────────────────────────── */
+
+// The homepage camera derives its spline from the document scroll. If the
+// browser restores a mid-page position before the anchors are measured, the
+// visitor can land past the galaxy track and the scene looks like it is missing.
+if (document.querySelector('#galaxy-track')) {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+  if (!window.location.hash) window.scrollTo(0, 0)
+}
+
 /* ── ready state (no full-screen loader) ─────────────────────── */
 
 document.body.classList.remove('is-loading')
@@ -256,7 +266,7 @@ const chromeLoop = () => {
 
   if (heroSection && heroMarquee) {
     const rect = heroSection.getBoundingClientRect()
-    const out = rect.bottom < window.innerHeight * 0.55
+    const out = rect.bottom < window.innerHeight * 0.75
     if (out !== marqueeOut) {
       marqueeOut = out
       heroMarquee.classList.toggle('is-out', out)
@@ -272,7 +282,7 @@ document.addEventListener('visibilitychange', () => {
   })
 })
 
-/* ── lazy-load the galaxy only on the homepage ───────────────── */
+/* ── lazy-load the galaxy on every page that renders a canvas ── */
 
 let galaxyRequested = false
 
@@ -285,15 +295,27 @@ const bootGalaxy = () => {
     document.querySelector('.scene')?.remove()
     document.querySelector('.scene-veil')?.remove()
     document.querySelector('#orbit')?.remove()
+    document.documentElement.classList.add('no-webgl')
   })
 }
 
-// The 3D chunk is large. Start it on the first sign of intent, or after a
-// generous delay, so it never competes with the hero/LCP text.
-window.addEventListener('scroll', bootGalaxy, { once: true, passive: true })
+// The 3D chunk is large, but the scene must be on screen from the start. Wait
+// for the first paint (so the hero/LCP text wins the race) and then boot during
+// idle time. The CSS starfield covers the gap while the chunk downloads.
+const scheduleGalaxy = () => {
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(bootGalaxy, { timeout: 900 })
+  } else {
+    setTimeout(bootGalaxy, 160)
+  }
+}
+
+requestAnimationFrame(() => requestAnimationFrame(scheduleGalaxy))
+
+// Safety nets: a first interaction or a slow idle scheduler still starts it.
 window.addEventListener('pointerdown', bootGalaxy, { once: true, passive: true })
 window.addEventListener('keydown', bootGalaxy, { once: true })
-setTimeout(bootGalaxy, 2500)
+setTimeout(bootGalaxy, 1200)
 
 /* ── signature ───────────────────────────────────────────────── */
 
