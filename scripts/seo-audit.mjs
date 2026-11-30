@@ -15,6 +15,8 @@ import { load } from 'cheerio'
 const ROOT = resolve('dist')
 const PORT = 4322
 const BASE = `http://127.0.0.1:${PORT}`
+const ORIGIN = 'https://www.raintxhanx.uk'
+const LEGACY_ORIGIN = 'https://raintxhanx.uk'
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -135,7 +137,7 @@ for (const route of routes) {
   }
 
   const $ = load(html)
-  const canonical = `https://raintxhanx.uk${route.path}`
+  const canonical = `${ORIGIN}${route.path}`
   const title = normalize($('title').first().text())
   const description = normalize($('meta[name="description"]').attr('content') ?? '')
   const h1s = $('h1')
@@ -159,9 +161,11 @@ for (const route of routes) {
   }
 
   const ogUrl = $('meta[property="og:url"]').attr('content')
+  const ogSiteName = $('meta[property="og:site_name"]').attr('content')
   const ogImage = $('meta[property="og:image"]').attr('content') ?? ''
   if (ogUrl !== canonical) fail(route.path, 'og:url does not match canonical')
-  if (!ogImage.startsWith('https://raintxhanx.uk/') || !ogImage.endsWith('.png')) {
+  if (ogSiteName !== 'Raintxhanx') fail(route.path, `og:site_name is not "Raintxhanx": ${ogSiteName}`)
+  if (!ogImage.startsWith(`${ORIGIN}/`) || !ogImage.endsWith('.png')) {
     fail(route.path, `og:image is not an absolute PNG: ${ogImage}`)
   }
   if ($('meta[name="twitter:card"]').attr('content') !== 'summary_large_image') {
@@ -191,6 +195,10 @@ for (const route of routes) {
     fail(route.path, 'contains a localhost reference')
   }
 
+  if (html.includes(LEGACY_ORIGIN)) {
+    fail(route.path, 'contains a non-www URL (https://raintxhanx.uk)')
+  }
+
   console.log(`✓ ${route.path} (${words} words, ${types.size} schema types)`)
 }
 
@@ -201,7 +209,7 @@ if (sitemap.response.status !== 200) {
   fail('/sitemap.xml', `HTTP ${sitemap.response.status}`)
 } else {
   const locs = [...sitemap.html.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
-  const expected = routes.map((route) => `https://raintxhanx.uk${route.path}`)
+  const expected = routes.map((route) => `${ORIGIN}${route.path}`)
 
   if (locs.length !== expected.length) {
     fail('/sitemap.xml', `expected ${expected.length} URLs, found ${locs.length}`)
@@ -210,7 +218,8 @@ if (sitemap.response.status !== 200) {
     if (!locs.includes(loc)) fail('/sitemap.xml', `missing ${loc}`)
   }
   for (const loc of locs) {
-    const localPath = loc.replace('https://raintxhanx.uk', '') || '/'
+    if (loc.includes(LEGACY_ORIGIN)) fail('/sitemap.xml', `non-www URL: ${loc}`)
+    const localPath = loc.replace(ORIGIN, '') || '/'
     const check = await get(localPath)
     if (check.response.status !== 200) fail('/sitemap.xml', `${loc} returns HTTP ${check.response.status}`)
   }
@@ -223,8 +232,11 @@ const robots = await get('/robots.txt')
 if (robots.response.status !== 200) {
   fail('/robots.txt', `HTTP ${robots.response.status}`)
 } else {
-  if (!robots.html.includes('Sitemap: https://raintxhanx.uk/sitemap.xml')) {
+  if (!robots.html.includes(`Sitemap: ${ORIGIN}/sitemap.xml`)) {
     fail('/robots.txt', 'missing sitemap directive')
+  }
+  if (robots.html.includes(LEGACY_ORIGIN)) {
+    fail('/robots.txt', 'contains a non-www URL')
   }
   if (!robots.html.includes('Allow: /')) fail('/robots.txt', 'missing Allow: /')
   if (!robots.html.includes('GPTBot')) fail('/robots.txt', 'missing GPTBot rule')

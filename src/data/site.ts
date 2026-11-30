@@ -7,8 +7,9 @@
  */
 
 export const SITE = {
-  url: 'https://raintxhanx.uk',
+  url: 'https://www.raintxhanx.uk',
   name: 'Raihan Ahmad Fathoni',
+  siteName: 'Raintxhanx',
   shortName: 'Raihan Fathoni',
   handle: 'raintxhanx',
   jobTitle: 'AI Engineer & Backend Developer',

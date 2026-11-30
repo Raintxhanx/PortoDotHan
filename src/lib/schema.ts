@@ -46,7 +46,7 @@ export const websiteSchema = (): JsonLd => ({
   '@type': 'WebSite',
   '@id': websiteId,
   url: `${SITE.url}/`,
-  name: `${SITE.name} — Portofolio`,
+  name: SITE.siteName,
   description: SITE.description,
   inLanguage: 'id-ID',
   publisher: { '@id': organizationId },
@@ -55,7 +55,7 @@ export const websiteSchema = (): JsonLd => ({
 export const organizationSchema = (): JsonLd => ({
   '@type': 'Organization',
   '@id': organizationId,
-  name: `${SITE.name} — Portofolio`,
+  name: SITE.siteName,
   url: `${SITE.url}/`,
   logo: {
     '@type': 'ImageObject',

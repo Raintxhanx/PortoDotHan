@@ -47,15 +47,16 @@ const modifiedIso = iso(modified)
 <title>{title}</title>
 <meta name="description" content={description} />
 <meta name="author" content={SITE.name} />
+<meta name="application-name" content={SITE.siteName} />
 <meta name="robots" content={robots} />
 <meta name="theme-color" content="#07080c" />
 {verification && <meta name="google-site-verification" content={verification} />}
 
 <link rel="canonical" href={canonical} />
-<link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+<link rel="sitemap" type="application/xml" href={absolute('/sitemap.xml')} />
 
 <meta property="og:type" content={type} />
-<meta property="og:site_name" content={`${SITE.name} — Portofolio`} />
+<meta property="og:site_name" content={SITE.siteName} />
 <meta property="og:locale" content="id_ID" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />

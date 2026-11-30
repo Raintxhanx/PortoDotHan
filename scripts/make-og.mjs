@@ -35,7 +35,7 @@ const wrap = (text, max = 26) => {
   return lines
 }
 
-const card = ({ eyebrow, title, sub, metric, accent = '#e3b263', footer = 'raintxhanx.uk' }) => {
+const card = ({ eyebrow, title, sub, metric, accent = '#e3b263', footer = 'Raintxhanx' }) => {
   const titleLines = wrap(title, 24).slice(0, 3)
   const titleSize = titleLines.length > 2 ? 62 : 74
   const titleStart = 240
