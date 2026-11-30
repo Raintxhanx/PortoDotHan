@@ -1,16 +1,52 @@
 ---
-import { SITE } from '@/data/site'
+import { NAV, SITE } from '@/data/site'
 
 const year = new Date().getFullYear()
+const socials = SITE.socials.filter((item) =>
+  ['GitHub', 'LinkedIn', 'YouTube', 'Instagram'].includes(item.label),
+)
 ---
 
-<footer class="footer">
+<footer class="footer" aria-label="Footer">
   <div class="wrap footer__inner">
-    <span class="mono">© {year} {SITE.name}</span>
-    <span class="mono footer__mid">Dibangun dengan Three.js, rasa ingin tahu &amp; kopi</span>
-    <div class="footer__right">
-      <span class="mono" id="footer-time">--:-- WIB</span>
-      <a href="#main" class="footer__top mono">Kembali ke atas ↑</a>
+    <div class="footer__top">
+      <div class="footer__brand">
+        <p class="footer__name">Raihan Ahmad <em>Fathoni</em></p>
+        <p class="footer__tagline">
+          AI Engineer · Backend · Data. Dibangun dengan Three.js, rasa ingin tahu &amp; kopi.
+        </p>
+      </div>
+
+      <nav class="footer__nav" aria-label="Navigasi footer">
+        <p class="footer__label mono">Navigasi</p>
+        <ul>
+          {NAV.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="footer__social">
+        <p class="footer__label mono">Sosial</p>
+        <ul>
+          {socials.map((item) => (
+            <li>
+              <a href={item.url} target="_blank" rel="me noopener noreferrer">
+                {item.label}
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__base">
+      <span class="mono">© {year} {SITE.name}</span>
+      <span class="mono footer__loc">Jakarta Timur · UTC+7</span>
+      <a href="#top" class="footer__back mono">Kembali ke atas <span aria-hidden="true">↑</span></a>
     </div>
   </div>
 </footer>

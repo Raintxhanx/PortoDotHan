@@ -81,13 +81,6 @@ body.is-loading .orbit,
   opacity: 0;
 }
 
-@media (max-width: 767px) {
-  body[data-galaxy-mode='portfolio'] {
-    /* Keep the end of the document clear of the fixed bottom sheet. */
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
 .no-webgl .scene,
 .no-webgl .scene-veil,
 .no-webgl .orbit {
