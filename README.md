@@ -144,7 +144,7 @@ The three case studies currently use typographic covers in `src/public/og/` beca
 
 ### Structured data
 
-- `Person` and `WebSite` use stable `@id`s: `https://raintxhanx.uk/#person` and `https://raintxhanx.uk/#website`.
+- `Person` and `WebSite` use stable `@id`s: `https://www.raintxhanx.uk/#person` and `https://www.raintxhanx.uk/#website`.
 - Case studies include `Person`, `Organization`, `WebSite`, `WebPage`, `Article`, optional `SoftwareApplication`, and `BreadcrumbList`.
 - `FAQPage` is only on `/tentang/`.
 - `Article.publisher` uses the `Organization` node with a square logo; `author` references the `Person` node.
@@ -161,22 +161,24 @@ Run PageSpeed Insights on the deployed URL. Target: mobile score ≥ 80, LCP < 2
 
 ### Cloudflare custom domain
 
-Use `raintxhanx.uk` as the canonical host. Add a Cloudflare Redirect Rule (or a Page Rule) so `www.raintxhanx.uk/*` 301s to `https://raintxhanx.uk/$1`. `_redirects` only handles paths, not hosts.
+Use `https://www.raintxhanx.uk` as the canonical host. Attach `www.raintxhanx.uk` as a custom domain on the Cloudflare Pages project (CNAME to the Pages hostname) and keep `https://raintxhanx.uk` serving the same build during the transition; every page emits a canonical tag pointing at the `www` version, so both hosts consolidate correctly.
+
+After the transition is stable, add a Cloudflare Redirect Rule (or a Page Rule) so `raintxhanx.uk/*` 301s to `https://www.raintxhanx.uk/$1`. `_redirects` only handles paths, not hosts.
 
 ### Google Search Console checklist
 
-1. Add `raintxhanx.uk` as a **Domain property** via DNS TXT (Cloudflare DNS), or use the URL-prefix property with an HTML verification file in `src/public/`.
+1. Add a **Domain property** for `raintxhanx.uk` via DNS TXT (Cloudflare DNS) — it covers both `www` and non-`www` — or use a URL-prefix property for `https://www.raintxhanx.uk/` with an HTML verification file in `src/public/`.
 2. If using the meta tag, set `PUBLIC_GOOGLE_SITE_VERIFICATION` in the Pages environment and redeploy.
-3. Submit `https://raintxhanx.uk/sitemap.xml`.
+3. Submit `https://www.raintxhanx.uk/sitemap.xml`.
 4. Use URL Inspection for `/`, `/tentang/`, `/proyek/`, the three case studies, and `/kontak/` (7 URLs, under the 10/day limit).
 5. After 7/14/30 days, check Coverage, Performance, and Core Web Vitals.
-6. Confirm `site:raintxhanx.uk` returns at least four pages.
+6. Confirm `site:www.raintxhanx.uk` returns at least four pages.
 
-**Cloudflare managed robots.txt:** if the dashboard has “Managed robots.txt” / AI Crawl Control enabled, it can override `src/public/robots.txt`. Check `curl https://raintxhanx.uk/robots.txt` after deploy. If it still shows the Cloudflare content-signals comment block, disable the managed file in the dashboard.
+**Cloudflare managed robots.txt:** if the dashboard has “Managed robots.txt” / AI Crawl Control enabled, it can override `src/public/robots.txt`. Check `curl https://www.raintxhanx.uk/robots.txt` after deploy. If it still shows the Cloudflare content-signals comment block, disable the managed file in the dashboard.
 
 ### Off-page checklist (manual)
 
-- LinkedIn: website field → `https://raintxhanx.uk`; About uses the same bio paragraph.
+- LinkedIn: website field → `https://www.raintxhanx.uk`; About uses the same bio paragraph.
 - GitHub: profile bio, profile README, and pinned repositories link to the site.
 - Universitas Gunadarma directory/alumni profile, if available.
 - Repository READMEs link back to the portfolio.

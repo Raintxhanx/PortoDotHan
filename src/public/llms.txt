@@ -14,13 +14,13 @@
 
 ## Halaman utama
 
-- [Beranda](https://raintxhanx.uk/): profil singkat dan proyek unggulan
-- [Tentang](https://raintxhanx.uk/tentang/): pendidikan, pengalaman, keahlian, FAQ
-- [Proyek](https://raintxhanx.uk/proyek/): studi kasus dan proyek lainnya
-- [Kontak](https://raintxhanx.uk/kontak/): email dan media sosial
+- [Beranda](https://www.raintxhanx.uk/): profil singkat dan proyek unggulan
+- [Tentang](https://www.raintxhanx.uk/tentang/): pendidikan, pengalaman, keahlian, FAQ
+- [Proyek](https://www.raintxhanx.uk/proyek/): studi kasus dan proyek lainnya
+- [Kontak](https://www.raintxhanx.uk/kontak/): email dan media sosial
 
 ## Studi kasus
 
-- [Ticketing Management System](https://raintxhanx.uk/proyek/ticketing-management-system/): 687 praktikan, 1.300+ tiket
-- [Platform Chat LLM dengan Sistem Langganan](https://raintxhanx.uk/proyek/platform-chat-llm/): 200 concurrent users, 31 pengguna aktif saat rilis
-- [Asisten Laboratorium & Pembimbingan 90+ Praktikan](https://raintxhanx.uk/proyek/asisten-laboratorium/): AI, Pengolahan Citra, Algoritma
+- [Ticketing Management System](https://www.raintxhanx.uk/proyek/ticketing-management-system/): 687 praktikan, 1.300+ tiket
+- [Platform Chat LLM dengan Sistem Langganan](https://www.raintxhanx.uk/proyek/platform-chat-llm/): 200 concurrent users, 31 pengguna aktif saat rilis
+- [Asisten Laboratorium & Pembimbingan 90+ Praktikan](https://www.raintxhanx.uk/proyek/asisten-laboratorium/): AI, Pengolahan Citra, Algoritma

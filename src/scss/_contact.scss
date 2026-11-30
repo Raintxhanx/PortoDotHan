@@ -191,41 +191,126 @@
 .footer {
   position: relative;
   z-index: 3;
-  margin-top: clamp(70px, 10vw, 130px);
+  margin-top: clamp(40px, 5vw, 72px);
   border-top: 1px solid var(--line);
-  padding: 26px 0 30px;
-  background: linear-gradient(180deg, rgba(7, 8, 12, 0.1), rgba(7, 8, 12, 0.6));
+  padding: clamp(34px, 4.5vw, 56px) 0 clamp(26px, 3vw, 36px);
+  background: linear-gradient(180deg, rgba(7, 8, 12, 0.08), rgba(7, 8, 12, 0.72));
+}
+
+/* The dossier already carries its own bottom padding, so the homepage footer
+   sits directly on top of it instead of stacking a second gap. */
+body[data-galaxy-mode='portfolio'] .footer {
+  margin-top: 0;
 }
 
 .footer__inner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: clamp(28px, 4vw, 46px);
   color: var(--muted);
 }
 
-.footer__inner .mono {
-  font-size: 8px;
-  letter-spacing: 0.1em;
+.footer__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) auto auto;
+  align-items: start;
+  gap: clamp(28px, 4vw, 64px);
 }
 
-.footer__mid {
-  opacity: 0.75;
+.footer__name {
+  color: var(--bone);
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
-.footer__right {
+.footer__name em {
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--gold);
+}
+
+.footer__tagline {
+  max-width: 38ch;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.footer__label {
+  margin-bottom: 12px;
+  color: var(--bone-dim);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.footer__nav ul,
+.footer__social ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer__nav a,
+.footer__social a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  transition: color 0.3s ease;
+}
+
+.footer__nav a:hover,
+.footer__social a:hover {
+  color: var(--gold);
+}
+
+.footer__social a span {
+  color: var(--bone-dim);
+  font-size: 9px;
+  transition:
+    transform 0.3s var(--ease),
+    color 0.3s ease;
+}
+
+.footer__social a:hover span {
+  color: var(--gold);
+  transform: translate(2px, -2px);
+}
+
+.footer__base {
   display: flex;
   align-items: center;
-  gap: 22px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 }
 
-.footer__top {
+.footer__base .mono,
+.footer__back {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.footer__loc {
+  color: var(--muted);
+}
+
+.footer__back {
   color: var(--bone-dim);
   transition: color 0.35s ease;
 }
 
-.footer__top:hover {
+.footer__back:hover {
   color: var(--gold);
 }

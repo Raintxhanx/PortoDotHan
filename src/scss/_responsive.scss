@@ -218,8 +218,13 @@
     display: none;
   }
 
-  .footer__mid {
-    display: none;
+  .footer__top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .footer__brand {
+    grid-column: 1 / -1;
   }
 }
 
@@ -349,12 +354,18 @@
   }
 
   .footer {
-    padding-bottom: 26px;
+    padding-bottom: 24px;
   }
 
-  .footer__right {
-    width: 100%;
-    justify-content: space-between;
+  .footer__top {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .footer__base {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
 
   .loader__name {

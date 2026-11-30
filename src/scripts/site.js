@@ -103,7 +103,6 @@ const shortFormatter = new Intl.DateTimeFormat('en-GB', {
 
 const heroTime = $('#hero-time')
 const navTime = $('#nav-time')
-const footerTime = $('#footer-time')
 
 const tickClock = () => {
   const now = new Date()
@@ -111,7 +110,6 @@ const tickClock = () => {
   const short = `${shortFormatter.format(now)} WIB`
   if (heroTime) heroTime.textContent = full
   if (navTime) navTime.textContent = short
-  if (footerTime) footerTime.textContent = short
 }
 
 tickClock()

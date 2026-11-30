@@ -5,7 +5,7 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 // Static output for Cloudflare Pages. No Node server in production.
 export default defineConfig({
-  site: 'https://raintxhanx.uk',
+  site: 'https://www.raintxhanx.uk',
   output: 'static',
   trailingSlash: 'always',
   publicDir: './src/public',
