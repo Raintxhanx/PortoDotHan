@@ -164,7 +164,7 @@ export const AMBIENT_CAMERA = {
   // the framing, this only adds a whisper of parallax as the camera orbits.
   distance: 2.6,
   // ~48 units up with a 46° FOV keeps the whole 30-unit disc in frame.
-  height: 48,
+  height: 28,
   speed: 0.02,
   breathe: 0.35,
   bob: 1,
@@ -177,7 +177,7 @@ export const AMBIENT_CAMERA = {
 export const DOSSIER_CAMERA = {
   angle: -0.95,
   distance: 2.2,
-  height: 50,
+  height: 28,
   speed: 0.015,
   breathe: 0.3,
   bob: 0.9,

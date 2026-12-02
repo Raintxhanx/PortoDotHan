@@ -425,7 +425,9 @@ export default class GalaxyEngine {
 
   setStarfieldVisible(visible) {
     if (this.starfield) this.starfield.visible = visible
-    if (this.tether) this.tether.visible = visible
+    // The tether is a navigation guide, not a quality knob. Hiding it here used
+    // to make the chapter line vanish permanently when the FPS watchdog dropped
+    // to its lowest tier. Visibility is owned by `setAmbient()` alone.
   }
 
   /**
