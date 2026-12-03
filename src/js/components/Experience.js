@@ -52,6 +52,10 @@ export default class Experience {
     this.hoverIndex = -1
 
     this.accum = 0
+    // Real time since the last rendered frame. Kept apart from `accum` (the
+    // limiter's phase) so the galaxy animates at wall-clock speed on every
+    // refresh rate.
+    this.renderDt = 0
     this.hasRendered = false
     this.needsRender = true
     this.dossierMode = false
@@ -307,6 +311,7 @@ export default class Experience {
     this.galaxy.setAmbient(next)
     this.performance?.setTargetFps(next ? 30 : 60)
     this.accum = 0
+    this.renderDt = 0
     this.needsRender = true
 
     if (next) this.driftCamera.seedFrom(this.camera.position)
@@ -320,6 +325,7 @@ export default class Experience {
     if (!this.paused) {
       this.clock?.getDelta()
       this.accum = 0
+      this.renderDt = 0
     }
   }
 
@@ -365,6 +371,7 @@ export default class Experience {
       if (this.visible) {
         this.clock?.getDelta()
         this.accum = 0
+        this.renderDt = 0
         this.needsRender = true
       }
     }
@@ -427,6 +434,7 @@ export default class Experience {
 
     if (this.mode === 'portfolio') this.scheduleMeasure()
     this.accum = 0
+    this.renderDt = 0
     this.needsRender = true
   }
 
@@ -481,11 +489,23 @@ export default class Experience {
       // Ambient pages are decorative: 30fps is indistinguishable from 60fps
       // for a slow drift and halves the GPU work. The dossier is calmer still.
       const fps = this.mode === 'portfolio' ? (this.dossierMode ? 30 : 60) : 30
-      this.accum = Math.min(this.accum + dt, 0.1)
-      if (this.accum < 1 / fps) return
+      const budget = 1 / fps
 
-      frameDt = Math.min(this.accum, 0.05)
-      this.accum = 0
+      this.accum = Math.min(this.accum + dt, 0.1)
+      this.renderDt = Math.min(this.renderDt + dt, 0.1)
+
+      // rAF on a nominal 60Hz display often reports 16.6ms, a hair under the
+      // 16.667ms budget. Without the tolerance the limiter would skip that
+      // frame and halve the rate, which the FPS watchdog reads as a slow device.
+      if (this.accum < budget - 0.001) return
+
+      frameDt = Math.min(this.renderDt, 0.05)
+      this.renderDt = 0
+
+      // Carry the remainder instead of resetting to 0: at 75/90/144Hz a reset
+      // quantises the render rate down (e.g. 75Hz -> 37.5fps) and trips the
+      // watchdog's lowest tier.
+      this.accum = Math.max(0, this.accum - budget)
     }
 
     this.time += frameDt
